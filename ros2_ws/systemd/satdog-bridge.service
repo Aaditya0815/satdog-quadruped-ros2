@@ -1,0 +1,17 @@
+[Unit]
+Description=SatDog: servo ESP bridge (robodog_cmd_bridge)
+PartOf=satdog.target
+After=satdog-ports.service satdog-safety.service
+Wants=satdog-ports.service satdog-safety.service
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+EnvironmentFile=-/run/satdog/ports.env
+Restart=on-failure
+RestartSec=2
+OOMScoreAdjust=-1000
+ExecStart=/bin/bash -c "source /opt/ros/humble/setup.bash && source /home/orin/satdog_ws/install/setup.bash && exec ros2 run robodog_teleop cmd_bridge --ros-args -r __node:=robodog_cmd_bridge --params-file /home/orin/satdog_ws/install/robodog_teleop/share/robodog_teleop/config/robodog.yaml -p serial_port:=$SERVO_PORT"
+
+[Install]
+WantedBy=satdog.target

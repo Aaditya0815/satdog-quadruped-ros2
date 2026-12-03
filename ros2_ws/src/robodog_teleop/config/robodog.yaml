@@ -1,0 +1,7 @@
+# Settings for the robodog_cmd_bridge node (Jetson, ESP32 plugged in by USB).
+robodog_cmd_bridge:
+  ros__parameters:
+    serial_port: "/dev/ttyUSB0"   # check with: ls /dev/ttyUSB* /dev/ttyACM*
+    baud: 115200
+    deadband: 0.02                # |linear.x| below this (m/s) = stop
+    timeout: 1.0                  # stop if no /cmd_vel for this many seconds

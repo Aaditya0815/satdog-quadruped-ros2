@@ -1,0 +1,25 @@
+[Unit]
+Description=SatDog: voice + face UI (Gemini Live)
+PartOf=satdog.target
+After=satdog-bridge.service satdog-whisper.service satdog-camera.service
+Wants=satdog-bridge.service satdog-whisper.service satdog-camera.service
+# keeps retrying until the desktop session (display :0) is up after boot
+StartLimitIntervalSec=0
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+Restart=on-failure
+RestartSec=2
+WorkingDirectory=/home/orin/satdog_voice
+# The UI goes on display :0: the normal desktop session, or the bare X server of satdog-x (headless, opt-in).
+# Audio from orin's PulseAudio (needs: loginctl enable-linger orin)
+Environment=DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority SDL_VIDEO_FULLSCREEN_DISPLAY=0 XDG_RUNTIME_DIR=/run/user/1000 SATDOG_CAMERA_EXTERNAL=1 SATDOG_WHISPER_URL=http://127.0.0.1:8178
+ExecStartPre=-/home/orin/satdog_ws/satdog_audio.sh
+ExecStart=/bin/bash -c 'source /opt/ros/humble/setup.bash && source /home/orin/satdog_ws/install/setup.bash && \
+  if pactl list short modules | grep -q satdog_aec; then export SATDOG_BARGE_IN_LEVEL=1500 SATDOG_BARGE_IN_CHUNKS=5; fi; \
+  exec /home/orin/satdog_voice/.venv/bin/python -m satdog.voice_node --ros-args \
+  -p front_angle_deg:=$FRONT_ANGLE_DEG -p ignore_below:=$IGNORE_BELOW -p obstacle_stop:=$OBSTACLE_STOP'
+
+[Install]
+WantedBy=satdog.target

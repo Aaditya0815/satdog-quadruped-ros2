@@ -1,0 +1,50 @@
+# ROS 2 build artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# PlatformIO / Firmware builds
+.pio/
+.vscode/
+
+# Linux kernel driver build outputs
+*.o
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+*.cmd
+.*.cmd
+Module.symvers
+modules.order
+
+# Environment secrets & local configs
+.env
+.env.*
+!.env.example
+satdog.env
+keys.sh
+
+# Heavy binaries & archives
+*.zip
+*.tar.gz
+*.onnx
+*.pt
+*.pth
+*.bag
+*.db3
+
+# OS / Editor files
+.DS_Store
+*.swp
+*.bak*
+*~

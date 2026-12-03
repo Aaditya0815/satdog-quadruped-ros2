@@ -1,0 +1,17 @@
+[Unit]
+Description=SatDog: speech-to-text server (whisper.cpp, GPU, :8178)
+PartOf=satdog.target
+After=satdog-bridge.service
+Wants=satdog-bridge.service
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+EnvironmentFile=-/run/satdog/ports.env
+Restart=on-failure
+RestartSec=2
+
+ExecStart=/home/orin/whisper.cpp/build/bin/whisper-server -m /home/orin/whisper.cpp/models/ggml-base.en.bin --host 127.0.0.1 --port 8178 -l en -t 2
+
+[Install]
+WantedBy=satdog.target

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SatDog Remote</title>
+<style>
+  :root {
+    --bg: #0b0c0b; --panel: #101210; --line: #262a24; --grid: #161915;
+    --text: #e9ece4; --muted: #8a9184; --lime: #d4ff2a; --lime-dim: #6f8a12; --ink: #0b0c0b;
+    --red: #ff4a3d; --amber: #ffb02e;
+    --mono: "JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 var(--mono);
+         background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+         background-size: 48px 48px; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+          background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  .lime { color: var(--lime); }
+  .muted { color: var(--muted); }
+  .up { text-transform: uppercase; letter-spacing: .04em; }
+
+  /* ---- header ---- */
+  header { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); min-height: 58px; }
+  .logo { display: flex; align-items: center; gap: 8px; background: var(--lime); color: var(--ink); font-weight: 800;
+          padding: 0 18px; margin: 10px 14px; font-size: 15px; }
+  nav { flex: 1; display: flex; align-items: center; gap: 22px; padding: 0 10px; overflow-x: auto; }
+  nav a { white-space: nowrap; font-size: 12px; }
+  nav a::after { content: "+"; color: var(--muted); margin-left: 22px; }
+  nav a:last-child::after { content: ""; }
+  nav a:hover { color: var(--lime); }
+  .clock { border-left: 1px solid var(--line); padding: 8px 14px; font-size: 11px; line-height: 1.35; }
+  .estop { margin: 10px 14px; }
+
+  /* ---- buttons ---- */
+  button { font: inherit; cursor: pointer; touch-action: manipulation; user-select: none; text-transform: uppercase;
+           letter-spacing: .05em; border: 1px solid var(--line); background: transparent; color: var(--text);
+           padding: 12px 16px; display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; }
+  button:hover { border-color: var(--lime); color: var(--lime); }
+  button:active { transform: translateY(1px); }
+  button .arr { font-size: 15px; }
+  .btn-lime { background: var(--lime); border-color: var(--lime); color: var(--ink); font-weight: 700; }
+  .btn-lime:hover { color: var(--ink); filter: brightness(1.1); }
+  .btn-red { border-color: var(--red); color: var(--red); }
+  .btn-red:hover { background: var(--red); color: var(--ink); }
+
+  /* ---- hero ---- */
+  .hero { display: grid; grid-template-columns: 44px 1fr 1.1fr; border-bottom: 1px solid var(--line); min-height: 380px; }
+  .rail { border-right: 1px solid var(--line); writing-mode: vertical-rl; transform: rotate(180deg);
+          display: flex; justify-content: space-between; align-items: center; padding: 18px 0; font-size: 10px; color: var(--lime-dim); }
+  .hero-text { padding: 34px 30px; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+  .hero h1 { font-size: clamp(46px, 7.4vw, 92px); line-height: .92; margin: 0; font-weight: 800; letter-spacing: -.02em; }
+  .hero .tag { color: var(--lime); font-size: 15px; font-weight: 700; line-height: 1.35; }
+  .hero p { max-width: 380px; margin: 0; color: #c7ccc0; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .scan { position: relative; border-left: 1px solid var(--line); min-height: 340px; }
+  .scan canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ov { position: absolute; font-size: 11px; pointer-events: none; }
+  .ov.tl { top: 14px; left: 16px; } .ov.tr { top: 14px; right: 16px; } .ov.br { bottom: 12px; right: 16px; }
+  .ov.coords { right: 16px; bottom: 44px; border: 1px solid var(--lime-dim); background: color-mix(in srgb, var(--lime) 10%, transparent);
+               padding: 8px 10px; color: var(--lime); line-height: 1.55; }
+  .ov.num { top: 64px; left: 16px; font-size: 22px; color: var(--muted); }
+
+  /* ---- sections ---- */
+  .row { display: grid; border-bottom: 1px solid var(--line); }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cell { padding: 22px 24px; border-right: 1px solid var(--line); position: relative; }
+  .cell:last-child { border-right: 0; }
+  .cell::before, .cell::after { content: "+"; position: absolute; color: var(--muted); font-size: 12px; }
+  .cell::before { top: 4px; left: 6px; } .cell::after { bottom: 4px; right: 6px; }
+  .idx { color: var(--lime); font-size: 12px; margin-bottom: 4px; }
+  h2 { font-size: 17px; margin: 0 0 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+  .hint { color: var(--muted); font-size: 11.5px; margin-top: 12px; }
+  .msg { min-height: 1.5em; margin-top: 10px; color: var(--amber); font-weight: 700; text-transform: uppercase; font-size: 12px; }
+
+  /* drive */
+  .drive { display: grid; gap: 8px; }
+  .drive button { padding: 22px 16px; font-size: 15px; font-weight: 700; }
+  .hold { border-color: var(--lime-dim); }
+  .hold.held { background: var(--lime); color: var(--ink); border-color: var(--lime); box-shadow: 0 0 22px color-mix(in srgb, var(--lime) 45%, transparent); }
+
+  /* gait */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg button { justify-content: center; }
+  .seg button.on { background: var(--lime); color: var(--ink); border-color: var(--lime); font-weight: 700; }
+  .pose { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 16px; }
+  .label { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin: 10px 0 6px; text-transform: uppercase; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--lime-dim); }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--lime-dim); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 22px; background: var(--lime); margin-top: -10px; border: 0; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 22px; background: var(--lime); border: 0; border-radius: 0; }
+
+  /* safety */
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--line);
+            padding: 12px 14px; cursor: pointer; text-transform: uppercase; }
+  .toggle input { display: none; }
+  .sw { width: 44px; height: 20px; border: 1px solid var(--lime-dim); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: var(--muted); transition: .15s; }
+  .toggle input:checked + .sw { border-color: var(--lime); }
+  .toggle input:checked + .sw::after { left: 26px; background: var(--lime); }
+  .prox { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 12px; }
+  .prox div { border: 1px solid var(--line); padding: 8px 10px; font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  .prox b { display: block; font-size: 18px; color: var(--text); }
+  .prox .near { border-color: var(--red); } .prox .near b { color: var(--red); }
+  .prox .mid { border-color: var(--amber); } .prox .mid b { color: var(--amber); }
+
+  /* status */
+  .stat { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 10px; margin: 9px 0; font-size: 11.5px; }
+  .stat span:first-child { color: var(--muted); text-transform: uppercase; }
+  .bar { height: 6px; background: var(--grid); position: relative; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: var(--lime); width: 0; transition: width .4s; }
+  .bar.dash { background: repeating-linear-gradient(90deg, var(--lime-dim) 0 2px, transparent 2px 5px); }
+  .stat b { color: var(--lime); font-weight: 600; min-width: 90px; text-align: right; }
+  .ok-box { margin-top: 14px; border: 1px solid var(--lime-dim); background: color-mix(in srgb, var(--lime) 8%, transparent);
+            color: var(--lime); padding: 8px 12px; font-size: 11.5px; text-transform: uppercase; }
+  .ok-box.bad { border-color: var(--red); color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
+
+  /* console */
+  #log { background: #070807; border: 1px solid var(--line); height: 240px; overflow-y: auto; padding: 10px 12px;
+         font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: #cfe6a6; }
+  #log .sent { color: var(--lime); } #log .sys { color: var(--muted); }
+  form.send { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 8px; }
+  form.send input { font: inherit; background: transparent; border: 1px solid var(--line); color: var(--text); padding: 12px; min-width: 0; }
+  form.send input:focus { outline: none; border-color: var(--lime); }
+  .stripes { height: 10px; margin-top: 12px; background: repeating-linear-gradient(-45deg, var(--lime-dim) 0 6px, transparent 6px 12px); opacity: .6; }
+
+  /* footer */
+  footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 46px;
+           background: repeating-linear-gradient(-45deg, var(--lime) 0 18px, var(--ink) 18px 36px); }
+  footer div { background: var(--bg); border: 1px solid var(--line); padding: 10px 30px; text-transform: uppercase; color: var(--lime); }
+  footer div.bad { color: var(--red); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; } .rail { display: none; }
+    .scan { border-left: 0; border-top: 1px solid var(--line); min-height: 320px; }
+    .cols-3, .cols-2 { grid-template-columns: 1fr; }
+    .cell { border-right: 0; border-bottom: 1px solid var(--line); }
+    nav { display: none; } .clock { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">▚ SATDOG_</div>
+  <nav class="up">
+    <a href="#drive">Drive</a><a href="#gait">Gait</a><a href="#safety">Lidar</a><a href="#status">Status</a><a href="#console">Console</a>
+  </nav>
+  <div class="clock">SYS_TIME<br><span id="time" class="lime">--:--:--</span><br><span id="link" class="muted">LINKING…</span></div>
+  <button class="btn-lime estop" id="stop-top">Stop <span class="arr">&#9632;&#xFE0E;</span></button>
+</header>
+
+<section class="hero">
+  <div class="rail up"><span>Quadruped · ROS 2</span><span>2026</span></div>
+  <div class="hero-text">
+    <div class="muted up" style="font-size:11px">/01 &nbsp; Remote link</div>
+    <h1>SAT<br>DOG</h1>
+    <div class="tag up">The future has four legs.<br>Drive it from here.</div>
+    <p>Hold to walk, release to stop. The Orin relays every command to the servo ESP32; the Lidar watches the path.</p>
+    <div class="cta">
+      <button class="btn-lime" data-cmd="stand">Stand up <span class="arr">&#8594;</span></button>
+      <button id="limp">Go limp <span class="arr">&#9633;&#xFE0E;</span></button>
+    </div>
+  </div>
+  <div class="scan">
+    <canvas id="scan"></canvas>
+    <div class="ov tl lime">&gt;SCANNING…<br><span id="hz">-- Hz</span></div>
+    <div class="ov tr muted">&#9678;&#xFE0E; LIDAR · 3 M</div>
+    <div class="ov num">/SCN</div>
+    <div class="ov coords" id="coords">FRONT —<br>LEFT —<br>RIGHT —<br>BACK —</div>
+    <div class="ov br muted">//SCN_01</div>
+  </div>
+</section>
+
+<section class="row cols-3">
+  <div class="cell" id="drive">
+    <div class="idx">/02</div><h2>Drive</h2>
+    <div class="drive">
+      <button class="hold" data-dir="1">▲ Hold · Forward <span class="arr">↑</span></button>
+      <button class="btn-red" id="stop">■ Stop <span class="arr">&#9632;&#xFE0E;</span></button>
+      <button class="hold" data-dir="-1">▼ Hold · Backward <span class="arr">↓</span></button>
+    </div>
+    <div class="msg" id="blocked"></div>
+    <div class="hint">Walks only while held. Keys: W/↑ forward · S/↓ back · Space stop.</div>
+  </div>
+
+  <div class="cell" id="gait">
+    <div class="idx">/03</div><h2>Gait</h2>
+    <div class="pose">
+      <button data-cmd="stand">Stand</button>
+      <button data-cmd="s">Halt</button>
+      <button data-cmd="show">Calib</button>
+      <button data-cmd="help">Help</button>
+    </div>
+    <div class="label"><span>Speed ×<b class="lime" id="speedv">1.5</b></span><span>Cycle <span id="cycle">0.98</span> s</span></div>
+    <input type="range" id="speed" min="1" max="4" step="0.1" value="1.5">
+    <div class="label"><span>Foot lift</span><span>mm</span></div>
+    <div class="seg" id="lift">
+      <button class="on" data-lift="20">20</button><button data-lift="40">40</button><button data-lift="60">60</button>
+    </div>
+    <div class="hint">40 mm needs speed ≥ 1.5 · 60 mm ≥ 2.0. Try 60 in the air first.</div>
+  </div>
+
+  <div class="cell" id="safety">
+    <div class="idx">/04</div><h2>Lidar safety</h2>
+    <label class="toggle"><span>Obstacle stop · <span id="stopd">0.35</span> m</span><input type="checkbox" id="safety-on" checked><span class="sw"></span></label>
+    <div class="prox">
+      <div id="p-front">Front<b>—</b></div><div id="p-back">Back<b>—</b></div>
+      <div id="p-left">Left<b>—</b></div><div id="p-right">Right<b>—</b></div>
+    </div>
+    <div class="hint" id="lidar-note">Waiting for the Lidar…</div>
+  </div>
+</section>
+
+<section class="row cols-2">
+  <div class="cell" id="status">
+    <div class="idx">/05</div><h2>System status</h2>
+    <div class="stat"><span>CPU_usage</span><div class="bar"><i id="b-cpu"></i></div><b id="v-cpu">—</b></div>
+    <div class="stat"><span>Memory</span><div class="bar"><i id="b-mem"></i></div><b id="v-mem">—</b></div>
+    <div class="stat"><span>Uptime</span><div class="bar dash"></div><b id="v-up">—</b></div>
+    <div class="stat"><span>Lidar</span><div class="bar"><i id="b-lidar"></i></div><b id="v-lidar">—</b></div>
+    <div class="stat"><span>Servo_ESP</span><div class="bar dash"></div><b id="v-esp">—</b></div>
+    <div class="stat"><span>Network</span><div class="bar dash"></div><b id="v-net">—</b></div>
+    <div class="ok-box" id="ok">Checking systems…</div>
+  </div>
+
+  <div class="cell" id="console">
+    <div class="idx">/06</div><h2>ESP console</h2>
+    <div id="log"></div>
+    <form class="send" id="send">
+      <input id="cmd" placeholder="ENTER COMMAND: help · sel 0 · on · +100" autocomplete="off">
+      <button class="btn-lime">Send <span class="arr">&#8594;</span></button>
+    </form>
+    <div class="stripes"></div>
+  </div>
+</section>
+
+<footer><span></span><div id="foot">&gt; Linking_</div><span></span></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let since = 0, held = 0, holdTimer = null, state = null, lastOk = 0;
+
+async function post(path, body) {
+  try {
+    const j = await (await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})).json();
+    if (j.blocked !== undefined) $("blocked").textContent = j.blocked;
+    return j;
+  } catch (e) { setLink(false); }
+}
+function log(text, cls) {
+  const el = $("log"), d = document.createElement("div"), atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+  if (cls) d.className = cls;
+  d.textContent = text;
+  el.appendChild(d);
+  while (el.childNodes.length > 400) el.removeChild(el.firstChild);
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+function cmd(c) { log("> " + c, "sent"); post("/api/cmd", {cmd: c}); }
+
+// ---- hold-to-walk: repeated every 200 ms while held; the Orin stops 0.6 s after the last one ----
+function startWalk(dir) {
+  if (held === dir) return;
+  held = dir;
+  document.querySelectorAll(".hold").forEach(b => b.classList.toggle("held", +b.dataset.dir === dir));
+  clearInterval(holdTimer);
+  post("/api/walk", {dir});
+  holdTimer = setInterval(() => post("/api/walk", {dir}), 200);
+}
+function endWalk() {
+  if (!held) return;
+  held = 0;
+  clearInterval(holdTimer);
+  document.querySelectorAll(".hold").forEach(b => b.classList.remove("held"));
+  post("/api/walk", {dir: 0});
+}
+function stopAll() { endWalk(); cmd("s"); }
+document.querySelectorAll(".hold").forEach(b => {
+  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); startWalk(+b.dataset.dir); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, endWalk));
+});
+window.addEventListener("blur", endWalk);
+document.addEventListener("visibilitychange", () => document.hidden && endWalk());
+$("stop").onclick = stopAll;
+$("stop-top").onclick = stopAll;
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (["w", "W", "ArrowUp"].includes(e.key)) { e.preventDefault(); startWalk(1); }
+  else if (["s", "S", "ArrowDown"].includes(e.key)) { e.preventDefault(); startWalk(-1); }
+  else if (e.key === " ") { e.preventDefault(); stopAll(); }
+});
+document.addEventListener("keyup", e => { if (["w", "W", "ArrowUp", "s", "S", "ArrowDown"].includes(e.key)) endWalk(); });
+
+// ---- controls ----
+document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => cmd(b.dataset.cmd));
+$("limp").onclick = () => confirm("Make all servos limp? The dog will drop.") && cmd("limp");
+$("speed").oninput = () => { $("speedv").textContent = (+$("speed").value).toFixed(1); $("cycle").textContent = (0.65 * $("speed").value).toFixed(2); };
+$("speed").onchange = () => cmd("speed " + (+$("speed").value).toFixed(1));
+document.querySelectorAll("[data-lift]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-lift]").forEach(x => x.classList.toggle("on", x === b));
+  cmd("lift " + b.dataset.lift);
+});
+$("safety-on").onchange = () => post("/api/safety", {on: $("safety-on").checked});
+$("send").onsubmit = e => { e.preventDefault(); const c = $("cmd").value.trim(); if (c) cmd(c); $("cmd").value = ""; };
+
+// ---- scan view (the hero "wireframe"): Lidar points around the dog, top-down, forward = up ----
+const cv = $("scan"), ctx = cv.getContext("2d");
+function drawScan() {
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h * 0.56, range = 3, px = Math.min(w, h) * 0.44 / range;   // 3 m to the edge
+  ctx.strokeStyle = "#232820"; ctx.lineWidth = 1;
+  for (let r = 1; r <= range; r++) { ctx.beginPath(); ctx.arc(cx, cy, r * px, 0, 2 * Math.PI); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(cx - range * px, cy); ctx.lineTo(cx + range * px, cy); ctx.moveTo(cx, cy - range * px); ctx.lineTo(cx, cy + range * px); ctx.stroke();
+  ctx.fillStyle = "#5a6252"; ctx.font = "10px monospace";
+  for (let r = 1; r <= range; r++) ctx.fillText(r + "m", cx + 4, cy - r * px + 12);
+  if (state && state.stop_dist && state.safety) {         // safety zone
+    ctx.strokeStyle = "rgba(255,74,61,.6)"; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.arc(cx, cy, state.stop_dist * px, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const live = state && state.lidar_age != null && state.lidar_age < 2;
+  if (live) {
+    for (const [x, y] of state.points) {
+      const d = Math.hypot(x, y), sx = cx - y * px, sy = cy - x * px;
+      if (d > range * 1.15) continue;
+      ctx.fillStyle = d < (state.stop_dist || 0.35) ? "#ff4a3d" : d < 0.7 ? "#ffb02e" : "#d4ff2a";
+      ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+    }
+  } else {
+    ctx.fillStyle = "#5a6252"; ctx.font = "12px monospace"; ctx.textAlign = "center";
+    ctx.fillText("NO LIDAR DATA", cx, cy + range * px * 0.55); ctx.textAlign = "start";
+  }
+  ctx.fillStyle = "#d4ff2a";                               // the dog, facing up
+  ctx.beginPath(); ctx.moveTo(cx, cy - 11); ctx.lineTo(cx - 7, cy + 7); ctx.lineTo(cx + 7, cy + 7); ctx.closePath(); ctx.fill();
+  requestAnimationFrame(drawScan);
+}
+requestAnimationFrame(drawScan);
+
+// ---- live state ----
+const fmtDist = d => d == null ? "CLEAR" : d.toFixed(2) + " M";
+function fmtUp(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + "D " : "") + h + "H " + m + "M"; }
+function setLink(ok) {
+  $("link").textContent = ok ? "LINK_OK" : "LINK_LOST"; $("link").className = ok ? "lime" : "";
+  $("foot").textContent = ok ? "> Access granted_" : "> Link lost_"; $("foot").className = ok ? "" : "bad";
+  $("v-net").textContent = ok ? "SECURE" : "OFFLINE";
+}
+function setProx(k, d, stop) {
+  const el = $("p-" + k);
+  el.querySelector("b").textContent = fmtDist(d);
+  el.classList.toggle("near", d != null && d < stop);
+  el.classList.toggle("mid", d != null && d >= stop && d < 0.7);
+}
+async function poll() {
+  try {
+    const s = await (await fetch("/api/state?since=" + since)).json();
+    state = s; lastOk = Date.now(); setLink(true);
+    for (const l of s.esp) { log(l.line, l.line.startsWith("[bridge]") ? "sys" : ""); since = l.seq; }
+    const live = s.lidar_age != null && s.lidar_age < 2, stop = s.stop_dist || 0.35;
+    $("stopd").textContent = stop.toFixed(2);
+    if (document.activeElement !== $("safety-on")) $("safety-on").checked = s.safety;
+    $("hz").textContent = live ? s.scan_hz.toFixed(1) + " Hz · " + s.points.length + " pts" : "NO DATA";
+    const o = s.obstacles || {};
+    $("coords").innerHTML = ["front", "left", "right", "back"].map(k => k.toUpperCase().padEnd(6, " ") + fmtDist(live ? o[k] : null)).join("<br>");
+    for (const k of ["front", "back", "left", "right"]) setProx(k, live ? o[k] : null, stop);
+    $("lidar-note").textContent = live ? (s.safety ? "Walking stops if anything enters the red ring." : "Safety stop OFF: the Lidar won't stop walking.")
+                                       : "No Lidar data" + (s.safety ? ": the safety stop can't see." : ".");
+    const sys = s.system || {};
+    $("b-cpu").style.width = (sys.cpu || 0).toFixed(0) + "%"; $("v-cpu").textContent = (sys.cpu || 0).toFixed(0) + "%";
+    if (sys.mem_total) {
+      $("b-mem").style.width = (100 * sys.mem_used / sys.mem_total).toFixed(0) + "%";
+      $("v-mem").textContent = (sys.mem_used / 2 ** 30).toFixed(1) + " / " + (sys.mem_total / 2 ** 30).toFixed(1) + " GB";
+    }
+    $("v-up").textContent = sys.uptime ? fmtUp(sys.uptime) : "—";
+    $("b-lidar").style.width = live ? Math.min(100, s.scan_hz * 10).toFixed(0) + "%" : "0%";
+    $("v-lidar").textContent = live ? s.scan_hz.toFixed(1) + " HZ" : "OFFLINE";
+    const espFresh = s.esp_seen && s.now - s.esp_seen < 120;
+    const dry = s.bridge_ok === false;
+    $("v-esp").textContent = dry ? "NOT CONNECTED · DRY RUN" : s.esp_seen ? (espFresh ? "TALKING" : "QUIET") : "NO REPLY";
+    const problems = [!live && "LIDAR OFFLINE", dry ? "NO ESP: COMMANDS STOP AT THE ORIN" : !s.esp_seen && "ESP SILENT",
+                      !s.safety && "SAFETY OFF"].filter(Boolean);
+    $("ok").textContent = problems.length ? "⚠ " + problems.join(" · ") : "All systems operational";
+    $("ok").classList.toggle("bad", problems.length > 0);
+    if (!s.walking && !held && s.blocked) $("blocked").textContent = s.blocked;
+    if (held && !s.blocked) $("blocked").textContent = "";
+  } catch (e) { setLink(false); }
+  setTimeout(poll, 400);
+}
+setInterval(() => { $("time").textContent = new Date().toLocaleTimeString([], {hour12: false}); }, 1000);
+log("SATDOG REMOTE // console ready. Type help for the ESP's commands.", "sys");
+poll();
+</script>
+</body>
+</html>

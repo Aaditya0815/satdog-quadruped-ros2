@@ -1,0 +1,14 @@
+[Unit]
+Description=SatDog: find which USB port is the Lidar and which the servo ESP
+PartOf=satdog.target
+After=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+RuntimeDirectory=satdog
+RuntimeDirectoryPreserve=yes
+ExecStart=/bin/bash -c 'source /opt/ros/humble/setup.bash && source /home/orin/satdog_ws/install/setup.bash && python3 -m satdog.ports --env > /run/satdog/ports.env && cat /run/satdog/ports.env'
+
+[Install]
+WantedBy=satdog.target

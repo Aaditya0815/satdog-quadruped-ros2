@@ -1,0 +1,6 @@
+[Unit]
+Description=SatDog robot (all services)
+Wants=satdog-ports.service satdog-lidar.service satdog-tf.service satdog-safety.service satdog-bridge.service satdog-web.service satdog-whisper.service satdog-camera.service satdog-voice.service
+
+[Install]
+WantedBy=multi-user.target

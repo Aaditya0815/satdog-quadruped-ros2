@@ -1,0 +1,15 @@
+# OPT-IN headless mode, not part of satdog.target. Desktop stays the default.
+#   headless: sudo systemctl stop gdm && sudo systemctl start satdog-x && sudo systemctl restart satdog-voice
+#   desktop:  sudo systemctl stop satdog-x && sudo systemctl start gdm   (the UI comes back by itself)
+[Unit]
+Description=SatDog: bare X server for the face UI (no desktop)
+PartOf=satdog.target
+# not together with the desktop's display manager
+Conflicts=gdm.service
+After=systemd-user-sessions.service
+
+[Service]
+# -s 0 -dpms: never blank the screen
+ExecStart=/usr/lib/xorg/Xorg :0 vt1 -nolisten tcp -nocursor -background none -s 0 -dpms
+Restart=on-failure
+RestartSec=2

@@ -1,0 +1,17 @@
+[Unit]
+Description=SatDog: Lidar position on the dog (base_link -> laser)
+PartOf=satdog.target
+After=satdog-ports.service
+Wants=satdog-ports.service
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+EnvironmentFile=-/run/satdog/ports.env
+Restart=on-failure
+RestartSec=2
+
+ExecStart=/bin/bash -c "source /opt/ros/humble/setup.bash && source /home/orin/satdog_ws/install/setup.bash && exec ros2 run tf2_ros static_transform_publisher --x 0 --y 0 --z 0.10 --frame-id base_link --child-frame-id laser"
+
+[Install]
+WantedBy=satdog.target

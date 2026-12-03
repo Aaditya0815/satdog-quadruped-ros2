@@ -1,0 +1,18 @@
+[Unit]
+Description=SatDog: RPLidar driver (/scan)
+PartOf=satdog.target
+After=satdog-ports.service
+Wants=satdog-ports.service
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+EnvironmentFile=-/run/satdog/ports.env
+Restart=on-failure
+RestartSec=2
+OOMScoreAdjust=-1000
+ExecCondition=/bin/sh -c 'test -n "$LIDAR_PORT"'
+ExecStart=/bin/bash -c "source /opt/ros/humble/setup.bash && source /home/orin/satdog_ws/install/setup.bash && exec ros2 run rplidar_ros rplidar_composition --ros-args -r __node:=rplidar -p serial_port:=$LIDAR_PORT -p serial_baudrate:=$LIDAR_BAUD -p frame_id:=laser -p angle_compensate:=true"
+
+[Install]
+WantedBy=satdog.target

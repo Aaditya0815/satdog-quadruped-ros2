@@ -1,0 +1,17 @@
+[Unit]
+Description=SatDog: web remote (:8080)
+PartOf=satdog.target
+After=satdog-bridge.service
+Wants=satdog-bridge.service
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+EnvironmentFile=-/run/satdog/ports.env
+Restart=on-failure
+RestartSec=2
+
+ExecStart=/bin/bash -c "source /opt/ros/humble/setup.bash && source /home/orin/satdog_ws/install/setup.bash && exec ros2 run satdog web --ros-args -r __node:=satdog_web -p front_angle_deg:=$FRONT_ANGLE_DEG -p ignore_below:=$IGNORE_BELOW -p obstacle_stop:=$OBSTACLE_STOP"
+
+[Install]
+WantedBy=satdog.target

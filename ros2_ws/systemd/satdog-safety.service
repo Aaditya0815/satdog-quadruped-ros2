@@ -1,0 +1,17 @@
+[Unit]
+Description=SatDog: Lidar safety stop (/safety_stop)
+PartOf=satdog.target
+After=satdog-lidar.service
+Wants=satdog-lidar.service
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+EnvironmentFile=-/run/satdog/ports.env
+Restart=on-failure
+RestartSec=2
+OOMScoreAdjust=-1000
+ExecStart=/bin/bash -c "source /opt/ros/humble/setup.bash && source /home/orin/satdog_ws/install/setup.bash && exec ros2 run satdog safety --ros-args -r __node:=satdog_safety -p front_angle_deg:=$FRONT_ANGLE_DEG -p ignore_below:=$IGNORE_BELOW -p obstacle_stop:=$OBSTACLE_STOP"
+
+[Install]
+WantedBy=satdog.target

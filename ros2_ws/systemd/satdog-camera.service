@@ -1,0 +1,17 @@
+[Unit]
+Description=SatDog: face recognition (camera.py)
+PartOf=satdog.target
+After=satdog-bridge.service
+Wants=satdog-bridge.service
+
+[Service]
+User=orin
+EnvironmentFile=/home/orin/satdog_ws/satdog.env
+EnvironmentFile=-/run/satdog/ports.env
+Restart=on-failure
+RestartSec=2
+WorkingDirectory=/home/orin/satdog_voice
+ExecStart=/home/orin/satdog_voice/.venv/bin/python camera.py
+
+[Install]
+WantedBy=satdog.target
